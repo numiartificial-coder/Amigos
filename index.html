@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigo Invisible</title>
+<style>
+:root{--bg:#fdf6f0;--card:#fff;--ink:#2b2140;--muted:#7a6f8c;--accent:#e4572e;--accent2:#7b5cff;--ok:#25d366;--line:#ece4f2}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#fdf6f0,#f1eaff);color:var(--ink);min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+.wrap{max-width:480px;margin:0 auto;padding:24px 0 48px}
+h1{font-size:1.9rem;margin:0 0 4px;text-align:center}
+h2{margin:0 0 6px}
+.sub{color:var(--muted);text-align:center;margin:0 0 24px}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 6px 24px rgba(43,33,64,.08);margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:0 0 8px;font-weight:600}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none}
+input:focus,textarea:focus{border-color:var(--accent2)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.row input{flex:1}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;font-size:15px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff;width:100%;padding:16px;font-size:17px;box-shadow:0 6px 16px rgba(228,87,46,.3);margin-bottom:24px}
+.btn-ghost{background:#f3eefa;color:var(--accent2);width:100%;margin-top:8px}
+.btn-x{background:none;color:#b8accc;font-size:22px;padding:4px 10px}
+.btn-wa{background:var(--ok);color:#fff;flex:1}
+.btn-copy{background:var(--accent2);color:#fff;flex:1}
+.hint{font-size:.85rem;color:var(--muted);margin:8px 0 0;text-align:center}
+.err{background:#fde8e4;color:#a2321a;border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:12px;display:none}
+.people .p{display:flex;flex-direction:column;gap:10px;padding:14px;border:2px solid var(--line);border-radius:14px;margin-bottom:12px;background:#fff}
+.pname{font-weight:700;font-size:1.05rem}
+.btns{display:flex;gap:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;transition:transform .3s;font-size:.95rem;max-width:90%;text-align:center;z-index:9}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+.reveal{text-align:center;padding-top:6vh}
+.gift-card{perspective:1000px;margin:24px auto;max-width:320px;height:320px;cursor:pointer}
+.inner{position:relative;width:100%;height:100%;transition:transform .8s;transform-style:preserve-3d}
+.gift-card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-shadow:0 12px 32px rgba(43,33,64,.18)}
+.front{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-size:1.2rem;font-weight:700}
+.front .big{font-size:3.5rem;margin-bottom:10px}
+.back{background:#fff;transform:rotateY(180deg)}
+.lbl{color:var(--muted);font-size:1rem}
+.who{font-size:2.2rem;font-weight:800;color:var(--accent);margin:10px 0;word-break:break-word}
+.extra{color:var(--ink);font-size:.95rem;margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- ORGANIZADOR -->
+<div id="org" class="wrap">
+  <h1>🎁 Amigo Invisible</h1>
+  <p class="sub">Sorteo secreto, sin spoilers</p>
+
+  <div class="card">
+    <label>Participantes</label>
+    <div id="nombres"></div>
+    <button class="btn btn-ghost" id="add">+ Agregar persona</button>
+  </div>
+
+  <div class="card">
+    <label for="budget">Presupuesto (opcional)</label>
+    <input id="budget" placeholder="Ej: $5.000" maxlength="60">
+    <div style="height:14px"></div>
+    <label for="nota">Fecha o nota (opcional)</label>
+    <textarea id="nota" rows="2" maxlength="200" placeholder="Ej: Cena el 24/12 en lo de Ana"></textarea>
+  </div>
+
+  <div class="err" id="err"></div>
+  <button class="btn btn-primary" id="gen">Generar sorteo</button>
+
+  <section id="resultado" class="hidden">
+    <h2 style="text-align:center">Links listos</h2>
+    <p class="hint">Mandá cada link a su persona. Acá no se muestra quién le tocó a quién.</p>
+    <div id="lista" class="people" style="margin-top:16px"></div>
+    <button class="btn btn-ghost" id="reset">Empezar de nuevo</button>
+  </section>
+</div>
+
+<!-- REVELACIÓN -->
+<div id="rev" class="wrap reveal hidden">
+  <p class="sub" id="hola"></p>
+  <h2>Tu amigo invisible</h2>
+  <p class="sub">Tocá la tarjeta para revelar</p>
+  <div class="gift-card" id="tarjeta" role="button" tabindex="0" aria-label="Revelar a quién le tocás regalar">
+    <div class="inner">
+      <div class="face front"><div class="big">🎁</div>Tocá para revelar</div>
+      <div class="face back">
+        <div class="lbl">Le tocás regalar a</div>
+        <div class="who" id="quien"></div>
+        <div class="extra" id="pres"></div>
+        <div class="extra" id="nota2"></div>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Shh… no le digas a nadie 🤫</p>
+</div>
+
+<!-- LINK INVÁLIDO -->
+<div id="errv" class="wrap reveal hidden">
+  <h2>Link no válido 😕</h2>
+  <p class="sub">Pedile a quien organiza que te reenvíe el link.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Helper para crear elementos sin meter datos del usuario como HTML
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  kids.flat().forEach(c => {
+    if (c == null) return;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  });
+  return e;
+}
+
+// Base64 URL-safe con soporte para acentos y ñ
+const enc = s => {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const dec = s => {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+};
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function toast(texto) {
+  const t = $('toast');
+  t.textContent = texto;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function copiar(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch (e) {
+    const ta = h('textarea', {});
+    ta.value = texto;
+    document.body.append(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast('Mensaje copiado ✅');
+}
+
+// ---------- ORGANIZADOR ----------
+let nombres = ['', '', '', '', '', ''];
+
+function leerNombres() {
+  nombres = [...document.querySelectorAll('#nombres input')].map(i => i.value);
+}
+
+function pintarNombres() {
+  const cont = $('nombres');
+  cont.textContent = '';
+  nombres.forEach((v, i) => {
+    cont.append(h('div', { class: 'row' },
+      h('input', { placeholder: 'Persona ' + (i + 1), value: v, autocomplete: 'off', maxlength: 40, 'aria-label': 'Nombre ' + (i + 1) }),
+      nombres.length > 3
+        ? h('button', { class: 'btn btn-x', title: 'Quitar', onclick: () => { leerNombres(); nombres.splice(i, 1); pintarNombres(); } }, '×')
+        : null
+    ));
+  });
+}
+
+function agregarPersona() {
+  leerNombres();
+  nombres.push('');
+  pintarNombres();
+  const inputs = document.querySelectorAll('#nombres input');
+  inputs[inputs.length - 1].focus();
+}
+
+function mensajePara(nombre, link, budget, nota) {
+  let t = `¡Hola ${nombre}! 🎁 Te toca participar del Amigo Invisible.\nTocá tu link para ver a quién le regalás (no lo compartas 🤫):\n${link}`;
+  if (budget) t += `\n💰 Presupuesto: ${budget}`;
+  if (nota) t += `\n📅 ${nota}`;
+  return t;
+}
+
+function generar() {
+  leerNombres();
+  const limpios = nombres.map(n => n.trim()).filter(Boolean);
+  const err = $('err');
+  err.style.display = 'none';
+
+  let msg = '';
+  if (limpios.length < 3) msg = 'Necesitás al menos 3 personas para que el sorteo tenga gracia.';
+  else if (new Set(limpios.map(n => n.toLowerCase())).size < limpios.length)
+    msg = 'Hay nombres repetidos. Ponele apellido o inicial para distinguirlos.';
+  if (msg) { err.textContent = msg; err.style.display = 'block'; return; }
+
+  const budget = $('budget').value.trim();
+  const nota = $('nota').value.trim();
+
+  // Cadena mezclada: cada persona regala a la siguiente.
+  // Nunca se regala a uno mismo, no hay repetidos y todos regalan y reciben una vez.
+  const orden = shuffle([...limpios]);
+  const base = location.href.split('#')[0];
+  const links = new Map();
+
+  orden.forEach((g, i) => {
+    const r = orden[(i + 1) % orden.length];
+    // Cada link solo contiene el par de esa persona
+    const datos = { g, r };
+    if (budget) datos.p = budget;
+    if (nota) datos.f = nota;
+    links.set(g, base + '#v=' + enc(JSON.stringify(datos)));
+  });
+
+  mostrarResultado(limpios, links, budget, nota);
+}
+
+function mostrarResultado(limpios, links, budget, nota) {
+  const lista = $('lista');
+  lista.textContent = '';
+  limpios.forEach(n => {
+    const msg = mensajePara(n, links.get(n), budget, nota);
+    lista.append(h('div', { class: 'p' },
+      h('div', { class: 'pname' }, n),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn btn-copy', onclick: () => copiar(msg) }, 'Copiar mensaje'),
+        h('button', { class: 'btn btn-wa', onclick: () => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank') }, 'Abrir en WhatsApp')
+      )
+    ));
+  });
+  $('resultado').classList.remove('hidden');
+  $('resultado').scrollIntoView({ behavior: 'smooth' });
+}
+
+function reiniciar() {
+  nombres = ['', '', '', '', '', ''];
+  pintarNombres();
+  $('budget').value = '';
+  $('nota').value = '';
+  $('resultado').classList.add('hidden');
+  $('lista').textContent = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---------- REVELACIÓN ----------
+function leerHash() {
+  const m = location.hash.match(/^#v=(.+)$/);
+  if (!m) return null;
+  try {
+    const obj = JSON.parse(dec(m[1]));
+    if (obj && typeof obj.g === 'string' && typeof obj.r === 'string') return obj;
+  } catch (e) {}
+  return null;
+}
+
+function mostrarRevelacion(d) {
+  $('org').classList.add('hidden');
+  $('rev').classList.remove('hidden');
+  $('hola').textContent = `Hola, ${d.g}! 👋`;
+  $('quien').textContent = d.r;
+  $('pres').textContent = d.p ? `💰 Presupuesto: ${d.p}` : '';
+  $('nota2').textContent = d.f ? `📅 ${d.f}` : '';
+
+  const tarjeta = $('tarjeta');
+  const alternar = () => tarjeta.classList.toggle('flipped');
+  tarjeta.addEventListener('click', alternar);
+  tarjeta.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
+}
+
+// ---------- INICIO ----------
+const datos = leerHash();
+if (datos) {
+  mostrarRevelacion(datos);
+} else if (location.hash.startsWith('#v=')) {
+  $('org').classList.add('hidden');
+  $('errv').classList.remove('hidden');
+} else {
+  pintarNombres();
+  $('add').addEventListener('click', agregarPersona);
+  $('gen').addEventListener('click', generar);
+  $('reset').addEventListener('click', reiniciar);
+}
+</script>
+</body>
+</html>
